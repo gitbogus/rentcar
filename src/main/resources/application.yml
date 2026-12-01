@@ -1,0 +1,67 @@
+spring:
+  application:
+    name: rent-compare
+  datasource:
+    url: jdbc:h2:mem:rentcompare;DB_CLOSE_DELAY=-1;LOCK_TIMEOUT=10000
+    username: sa
+    password:
+  sql:
+    init:
+      mode: always
+  h2:
+    console:
+      enabled: true   # http://localhost:8080/h2-console
+  threads:
+    virtual:
+      enabled: true
+
+app:
+  compare:
+    provider-timeout: 2s
+  seed:
+    enabled: true
+    vehicles: 20000
+    max-reservations-per-vehicle: 15
+    random-seed: 42
+  # 모두 가상의 업체입니다. 실제 업체 연동은 제휴 API 를 통해 RentalProvider 구현체로 추가하세요.
+  providers:
+    - id: hanbit
+      name: 한빛렌터카
+      price-factor: 1.00
+      weekend-surcharge: 0.30
+      long-term-days: 7
+      long-term-discount: 0.15
+      insurance-per-day: 15000
+      latency: 80ms
+    - id: bada
+      name: 바다렌트카
+      price-factor: 0.90
+      weekend-surcharge: 0.40
+      long-term-days: 5
+      long-term-discount: 0.10
+      insurance-per-day: 12000
+      latency: 120ms
+    - id: haneul
+      name: 하늘모빌리티
+      price-factor: 1.10
+      weekend-surcharge: 0.10
+      long-term-days: 3
+      long-term-discount: 0.20
+      insurance-per-day: 18000
+      latency: 50ms
+    - id: dolharu
+      name: 돌하루렌트카
+      price-factor: 0.85
+      weekend-surcharge: 0.50
+      long-term-days: 10
+      long-term-discount: 0.25
+      insurance-per-day: 10000
+      latency: 200ms
+    - id: gilmaru
+      name: 길마루카
+      price-factor: 0.95
+      weekend-surcharge: 0.20
+      long-term-days: 7
+      long-term-discount: 0.12
+      insurance-per-day: 14000
+      latency: 100ms

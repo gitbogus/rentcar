@@ -1,0 +1,13 @@
+spring:
+  datasource:
+    # 테스트 컨텍스트마다 독립된 DB
+    url: jdbc:h2:mem:test-${random.uuid};DB_CLOSE_DELAY=-1;LOCK_TIMEOUT=10000
+  main:
+    banner-mode: off
+
+app:
+  fixed-now: 2026-12-01T09:00:00   # 화요일
+  seed:
+    vehicles: 3000
+    max-reservations-per-vehicle: 10
+    random-seed: 7

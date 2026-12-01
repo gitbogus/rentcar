@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>렌터카 비교견적</title>
+    <style>
+        :root { --bg:#f6f7f9; --card:#fff; --text:#1d2330; --muted:#6b7280; --line:#e5e7eb; --accent:#2563eb; --good:#059669; --bad:#dc2626; }
+        * { box-sizing: border-box; }
+        body { margin:0; font-family: system-ui, -apple-system, "Apple SD Gothic Neo", sans-serif; background:var(--bg); color:var(--text); }
+        main { max-width: 1000px; margin: 0 auto; padding: 24px 16px; }
+        h1 { font-size: 1.5rem; margin: 0 0 4px; }
+        .sub { color: var(--muted); margin: 0 0 20px; font-size: .9rem; }
+        form { display:grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; background:var(--card); padding:16px; border-radius:12px; border:1px solid var(--line); }
+        label { display:flex; flex-direction:column; font-size:.8rem; color:var(--muted); gap:4px; }
+        input, select, button { font: inherit; padding: 8px; border:1px solid var(--line); border-radius:8px; }
+        button { background: var(--accent); color:#fff; border:none; cursor:pointer; align-self:end; font-weight:600; }
+        .error { margin-top:16px; padding:12px; border-radius:8px; background:#fef2f2; color:var(--bad); }
+        .status { display:flex; flex-wrap:wrap; gap:8px; margin:20px 0 8px; }
+        .chip { font-size:.75rem; padding:4px 10px; border-radius:999px; background:var(--card); border:1px solid var(--line); }
+        .chip.SUCCESS { color: var(--good); } .chip.FAILED, .chip.TIMEOUT { color: var(--bad); }
+        .summary { color: var(--muted); font-size:.85rem; margin-bottom: 12px; }
+        .model { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:16px; margin-bottom:12px; }
+        .model header { display:flex; justify-content:space-between; align-items:baseline; flex-wrap:wrap; gap:8px; }
+        .model h2 { font-size:1.1rem; margin:0; }
+        .meta { color:var(--muted); font-size:.8rem; }
+        .save { color: var(--good); font-size:.85rem; font-weight:600; }
+        .table-wrap { overflow-x:auto; }
+        table { width:100%; border-collapse:collapse; margin-top:10px; font-size:.9rem; }
+        th, td { text-align:left; padding:8px 6px; border-top:1px solid var(--line); white-space:nowrap; }
+        th { color:var(--muted); font-weight:500; font-size:.8rem; }
+        td.price { font-weight:700; text-align:right; font-variant-numeric: tabular-nums; }
+        tr.best td { background:#eff6ff; }
+        .badge { font-size:.7rem; background:var(--accent); color:#fff; padding:2px 6px; border-radius:4px; margin-left:4px; }
+    </style>
+</head>
+<body>
+<main>
+    <h1>렌터카 비교견적</h1>
+    <p class="sub">여러 렌터카 업체의 견적을 한 번에 비교합니다. (데모: 가상 업체·가상 데이터)</p>
+
+    <form method="get" action="/">
+        <label>지역
+            <select name="region">
+                <option th:each="r : ${regions}" th:value="${r}" th:text="${r.label()}" th:selected="${r == region}"></option>
+            </select>
+        </label>
+        <label>대여 일시
+            <input type="datetime-local" name="pickupAt" th:value="${#temporals.format(pickupAt, 'yyyy-MM-dd''T''HH:mm')}" required>
+        </label>
+        <label>반납 일시
+            <input type="datetime-local" name="returnAt" th:value="${#temporals.format(returnAt, 'yyyy-MM-dd''T''HH:mm')}" required>
+        </label>
+        <label>차종
+            <select name="carClass">
+                <option value="">전체</option>
+                <option th:each="c : ${carClasses}" th:value="${c}" th:text="${c.label()}" th:selected="${c == carClass}"></option>
+            </select>
+        </label>
+        <label>정렬
+            <select name="sort">
+                <option value="PRICE_ASC" th:selected="${sort.name() == 'PRICE_ASC'}">최저가순</option>
+                <option value="PRICE_DESC" th:selected="${sort.name() == 'PRICE_DESC'}">높은 가격순</option>
+                <option value="SAVINGS_DESC" th:selected="${sort.name() == 'SAVINGS_DESC'}">가격차 큰 순</option>
+            </select>
+        </label>
+        <button type="submit">견적 비교</button>
+    </form>
+
+    <div class="error" th:if="${error}" th:text="${error}"></div>
+
+    <th:block th:if="${result}">
+        <div class="status">
+            <span th:each="p : ${result.providers()}" th:class="'chip ' + ${p.status()}"
+                  th:text="${p.providerName()} + ' · ' + ${p.status() == T(com.example.rentcompare.compare.ProviderStatus.Status).SUCCESS ? p.offerCount() + '대' : p.message()} + ' · ' + ${p.elapsedMs()} + 'ms'"></span>
+        </div>
+        <div class="summary"
+             th:text="${result.models().size()} + '개 모델, 예약 가능 차량 ' + ${#numbers.formatInteger(result.totalAvailableVehicles(), 1, 'COMMA')} + '대'"></div>
+        <p th:if="${result.models().isEmpty()}">조건에 맞는 차량이 없습니다.</p>
+
+        <section class="model" th:each="m : ${result.models()}">
+            <header>
+                <div>
+                    <h2 th:text="${m.modelName()}"></h2>
+                    <span class="meta" th:text="${m.carClass().label()} + ' · ' + ${m.seats()} + '인승 · ' + ${m.fuelType()}"></span>
+                </div>
+                <span class="save" th:if="${m.savings() > 0}"
+                      th:text="'최대 ' + ${#numbers.formatInteger(m.savings(), 1, 'COMMA')} + '원 절약'"></span>
+            </header>
+            <div class="table-wrap">
+                <table>
+                    <thead><tr><th>업체</th><th>지점</th><th>가능 대수</th><th>대여료</th><th>할인</th><th>보험</th><th style="text-align:right">총액</th></tr></thead>
+                    <tbody>
+                    <tr th:each="o, st : ${m.offers()}" th:class="${st.first} ? 'best' : ''">
+                        <td><span th:text="${o.providerName()}"></span><span class="badge" th:if="${st.first}">최저가</span></td>
+                        <td th:text="${o.branchName()}"></td>
+                        <td th:text="${o.availableCount()} + '대'"></td>
+                        <td th:text="${#numbers.formatInteger(o.price().rentalFee(), 1, 'COMMA')} + '원 (' + ${o.price().rentalDays()} + '일)'"></td>
+                        <td th:text="${o.price().longTermDiscount() > 0 ? '-' + #numbers.formatInteger(o.price().longTermDiscount(), 1, 'COMMA') + '원' : '-'}"></td>
+                        <td th:text="${#numbers.formatInteger(o.price().insuranceFee(), 1, 'COMMA')} + '원'"></td>
+                        <td class="price" th:text="${#numbers.formatInteger(o.price().total(), 1, 'COMMA')} + '원'"></td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+    </th:block>
+</main>
+</body>
+</html>
